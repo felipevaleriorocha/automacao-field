@@ -1,74 +1,77 @@
-# 🛠️ Setup Master DTI - Automação de Pós-Formatação
+# automacao-field
 
-Este projeto consiste em uma suíte de scripts (PowerShell + Batch) desenvolvida para automatizar a configuração inicial de estações de trabalho Windows em ambiente corporativo (Service Desk).
+Script que eu uso no suporte de campo para deixar uma máquina Windows pronta depois de formatar. Antes era tudo na mão: renomear, mexer no admin local, instalar uns quinze programas um por um, esperar o Office... Agora é rodar um `.bat`, responder duas perguntas, marcar o que precisa e deixar a máquina trabalhando sozinha.
 
-O script gerencia desde a renomeação da máquina e criação de usuários administrativos até a instalação massiva de softwares, com suporte a **reinicialização automática e retomada de estado** (State Persistence).
+Testado no Windows 10 e no Windows 11.
 
-## 🚀 Funcionalidades
+## Como funciona
 
-* **Persistência Pós-Reboot:** Utiliza arquivos JSON e chaves de registro (`RunOnce`) para continuar a automação automaticamente após o computador reiniciar.
-* **Modo Híbrido (Online/Offline):** * Tenta baixar softwares via **Winget** se houver internet.
-    * Faz fallback automático para instaladores locais (`.exe`, `.msi`) em diretórios de rede/USB caso esteja offline.
-* **Instalação de Drivers e Office:** Monta imagens `.img` do Office automaticamente e executa drivers específicos (ex: Dell Command Update).
-* **Log Detalhado:** Gera logs de execução geral e erros individuais para auditoria.
-* **Tratamento de Exceções:** Lógica específica para instaladores problemáticos (ex: *Lightshot* que trava, *Endpoint Encryption* que exige interação manual).
-* **Bypass de WSUS:** Ativa/Desativa temporariamente políticas de Windows Update para instalar o .NET Framework 3.5.
+O processo roda em duas etapas, com um reboot no meio.
 
-## 📂 Estrutura de Diretórios
+**Antes do reboot**
 
-O script espera uma estrutura de diretórios específica para funcionar corretamente (especialmente para o modo offline):
+1. Pergunta se quer renomear a máquina (o nome precisa ter 6 letras + 6 números, que é o padrão de patrimônio que usamos).
+2. Pergunta se quer configurar o administrador local. Se sim, pede a senha (duas vezes), renomeia a conta built-in para `admin.local`, ativa a conta e liga o AutoLogon.
+3. Abre três janelas de seleção (`Out-GridView`): programas básicos, versão do Office e programas de segurança/drivers.
+4. Salva o que foi escolhido em `C:\Setup_Temp\setup_state.json`, registra o script no `RunOnce` e reinicia.
+
+**Depois do reboot**
+
+A máquina entra sozinha com o admin, o script volta a rodar e instala tudo que foi marcado. No fim, desliga o AutoLogon, apaga a senha do registro e remove o arquivo de estado.
+
+Se algum instalador reiniciar a máquina no meio do caminho, o script volta de onde parou e pula o que já tinha sido feito. Se isso acontecer mais de 5 vezes, ele desiste para não ficar em loop.
+
+## Instalação dos programas
+
+Para cada programa o script tenta primeiro pelo **winget**. Se não tiver internet, se o winget não existir ou se a instalação falhar, ele usa o instalador que estiver na pasta `Programas DTI`. Programas que estão marcados como `LOCAL` vão direto para o instalador da pasta.
+
+Alguns casos têm tratamento próprio, porque não funcionam do jeito normal:
+
+- **Lightshot**: o instalador trava no final, então ele é encerrado depois de 15 segundos.
+- **Office**: monta o `.img` escolhido, roda o `Setup64.exe` e fecha a janela de "Tudo pronto" quando aparece.
+- **.NET 3.5**: tenta pelo DISM liberando o WSUS temporariamente (senão a máquina no domínio não consegue baixar); se não der, usa o instalador offline.
+- **Endpoint Encryption**: precisa ser instalado à mão. O script abre um `.txt` com o passo a passo e espera o instalador ser fechado.
+- **TeamViewer**: depois de instalar, importa o `TeamViewer_Settings.reg` se ele estiver na mesma pasta do instalador.
+- **VPN Check Point**: depois de instalar, cadastra o site configurado em `$ServidorVPN`.
+
+Programas que já estão instalados (pelo caminho do executável) são pulados.
+
+## Estrutura de pastas
+
+O script procura os instaladores em `..\Programas DTI` a partir da pasta onde ele está. Num pendrive ou compartilhamento fica assim:
 
 ```text
-/Raiz do PenDrive ou Pasta de Rede
-│
-├── /Scripts
-│   ├── Instalacao.bat          # Arquivo executável inicial
-│   └── Setup_Master_DTI.ps1    # O cérebro da automação
-│
-└── /Programas DTI              # Repositório de instaladores offline
+.
+├── Scripts/
+│   ├── Instalacao.bat
+│   └── Setup_Master_DTI.ps1
+└── Programas DTI/
+    ├── 00 - Zoom/
     ├── 01 - 7zip/
     ├── 02 - Navegadores/
-    ├── Microsoft Office/
-    └── ... (outras pastas conforme catálogo no script)
+    ├── ...
+    └── Microsoft Office/
+        ├── HomeBusiness2021Retail.img
+        └── ...
+```
 
-    🛠️ Como Usar
+Os nomes de pasta e de arquivo precisam bater com os caminhos do catálogo dentro do `.ps1` (`$CatalogoBasico`, `$CatalogoOffice` e `$CatalogoSeguranca`). Para adicionar ou trocar um programa é só editar essas listas.
 
-    Execução: Execute o arquivo Instalacao.bat. Ele solicitará permissões de Administrador automaticamente e chamará o script PowerShell com a política de execução desbloqueada.
+## Uso
 
-    Fase 1 (Pre-Reboot):
+1. Copie a pasta para o pendrive (ou deixe num compartilhamento).
+2. Confira as duas variáveis no topo do `.ps1`: `$UsuarioAdmin` e `$ServidorVPN` (o padrão é `vpn.suaempresa.com`, troque pelo da empresa). A senha do admin não fica no script, ela é pedida na hora.
+3. Rode o `Instalacao.bat`. Ele pede elevação sozinho e chama o PowerShell com `-ExecutionPolicy Bypass`.
+4. Responda as perguntas, marque os programas e espere.
 
-        O script perguntará se deseja renomear a máquina.
+**O pendrive precisa continuar conectado depois do reboot**, porque o script retoma a partir dele.
 
-        Perguntará se deseja configurar o usuário Admin local (dti.logistica) e ativar o AutoLogon.
+## Logs
 
-        Menu de Seleção: Uma interface gráfica (Out-GridView) aparecerá para você selecionar quais softwares deseja instalar.
+- `C:\Logs_Setup\Setup_Geral.log`: tudo o que aconteceu.
+- `C:\Logs_Setup\Erros_Individuais\`: um arquivo por programa que deu erro.
 
-    Reinicialização:
+## Cuidados
 
-        O sistema salvará suas escolhas em um arquivo temporário (setup_state.json).
-
-        O computador será reiniciado automaticamente.
-
-    Fase 2 (Pós-Reboot):
-
-        O Windows fará login automático.
-
-        O script retomará a execução, instalando a lista de softwares selecionada anteriormente, montando o Office e aplicando configurações de segurança.
-
-        Ao final, o AutoLogon é removido e os arquivos temporários são limpos.
-
-⚙️ Tecnologias Utilizadas
-
-    PowerShell 5.1+: Lógica principal, manipulação de sistema de arquivos e registro.
-
-    Batch Script: Wrapper para elevação de privilégios (UAC).
-
-    Windows Registry: Manipulação de chaves RunOnce e Winlogon.
-
-    JSON: Serialização do estado da instalação entre reboots.
-
-    Winget: Gerenciador de pacotes do Windows.
-
-⚠️ Notas Importantes
-
-    Compatibilidade: Testado em Windows 10 e Windows 11.
+- Enquanto a etapa 2 não termina, a senha do admin fica em texto puro no registro (`Winlogon\DefaultPassword`), que é como o AutoLogon do Windows funciona. Ela é apagada no final. Como garantia, o AutoLogon também é configurado para valer só 3 vezes: depois disso o próprio Windows desliga e apaga a senha.
+- O winget roda com a verificação de hash ligada. Se algum pacote falhar por causa disso, o script usa o instalador offline.
