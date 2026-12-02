@@ -1,6 +1,6 @@
 # AUTOMACAO-FIELD
 
-[![PowerShell](https://img.shields.io/badge/PowerShell-5.1%2B-5391FE?logo=powershell&logoColor=white)](#requisitos) [![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6)](#requisitos)
+[![PowerShell](https://img.shields.io/badge/PowerShell-5.1%2B-5391FE?logo=powershell&logoColor=white)](#requisitos) [![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6)](#requisitos) [![Licença: MIT](https://img.shields.io/badge/Licen%C3%A7a-MIT-yellow.svg)](LICENSE)
 
 [English](README.md) | **Português (Brasil)**
 
@@ -161,3 +161,7 @@ Os nomes de pasta e arquivo precisam bater com os caminhos dos catálogos.
 - A fase 2 roda a partir do pendrive ou do compartilhamento. Se a letra da unidade mudar ou a rede não estiver montada no logon, ela não retoma.
 - O cadastro da VPN (`trac create`) pode pedir para aceitar o fingerprint do servidor no console.
 - O instalador offline do .NET 3.5 é automatizado com ENTER a cada 30 segundos, o que depende da ordem das telas.
+
+## Licença
+
+Este projeto está sob a licença MIT. Veja [LICENSE](LICENSE) para mais detalhes.

@@ -1,6 +1,6 @@
 # AUTOMACAO-FIELD
 
-[![PowerShell](https://img.shields.io/badge/PowerShell-5.1%2B-5391FE?logo=powershell&logoColor=white)](#requirements) [![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6)](#requirements)
+[![PowerShell](https://img.shields.io/badge/PowerShell-5.1%2B-5391FE?logo=powershell&logoColor=white)](#requirements) [![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6)](#requirements) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **English** | [Português (Brasil)](README.pt-BR.md)
 
@@ -163,3 +163,7 @@ Folder and file names must match the paths in the catalogs.
 - Phase 2 runs from the USB drive or network share. If the drive letter changes or the share is not mounted at logon, it does not resume.
 - Registering the VPN site (`trac create`) may ask to accept the server fingerprint in the console.
 - The offline .NET 3.5 installer is driven by pressing ENTER every 30 seconds, which depends on the order of its screens.
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
